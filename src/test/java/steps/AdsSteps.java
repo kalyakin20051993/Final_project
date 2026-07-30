@@ -2,85 +2,78 @@ package steps;
 
 import io.cucumber.java.en.*;
 import pages.AdsPage;
-import pages.RegisterPage;
+import pages.LoginPage;
+import utils.ScenarioContext;
+import utils.TestAd;
+import utils.TestData;
 import utils.UserApiClient;
 
 public class AdsSteps {
 
-    AdsPage adsPage = new AdsPage();
+    private final ScenarioContext context;
+    private final UserApiClient userApiClient;
+    private final LoginPage loginPage;
+    private final AdsPage adsPage;
 
-    private String email;
-    private String existingEmail;
-    private final String password = "123456";
+    public AdsSteps(ScenarioContext context, UserApiClient userApiClient) {
+        this.context = context;
+        this.userApiClient = userApiClient;
+        this.loginPage = new LoginPage();
+        this.adsPage = new AdsPage();
+    }
 
     @Given("authorized user")
     public void authUser() {
-        adsPage.open();
+        context.setUser(userApiClient.createUser());
+        loginPage.open().login(context.getUser().getEmail(), context.getUser().getPassword());
     }
 
     @When("user creates ad")
     public void createAd() {
-        adsPage.createAd("Test title", "Test description");
+        TestAd ad = new TestAd(0, TestData.adTitle(), TestData.adDescription(), TestData.adPrice());
+        context.setAd(ad);
+        adsPage.openCreateForm();
+        adsPage.createAd(ad);
     }
 
     @Then("ad is displayed")
     public void checkAd() {
-        adsPage.shouldSeeAd("Test title");
-    }
-
-    @When("user edits ad")
-    public void editAd() {
-        adsPage.editAd("Updated title");
-    }
-
-    @Then("ad is updated")
-    public void checkUpdated() {
-        adsPage.shouldSeeAd("Updated title");
-    }
-
-    @When("user deletes ad")
-    public void deleteAd() {
-        adsPage.deleteAd();
-    }
-
-    @Then("ad is removed")
-    public void checkDeleted() {
-        adsPage.shouldNotSeeAd();
-    }
-
-    @Given("existing user")
-    public void existingUser() {
-        email = UserApiClient.createUser();
-        existingEmail = email;
-    }
-
-    @When("user tries to register again")
-    public void userTriesToRegisterAgain() {
-        new RegisterPage()
-                .open()
-                .register(existingEmail, "123456");
-    }
-
-    @Then("error message is shown")
-    public void errorMessageIsShown() {
-        new RegisterPage()
-                .checkError("User already exists");
+        adsPage.openProfile();
+        adsPage.shouldSeeAd(context.getAd().getTitle());
     }
 
     @Given("user has ad")
     public void userHasAd() {
-        String token = UserApiClient.loginAndGetToken();
+        context.setUser(userApiClient.createUser());
+        loginPage.open().login(context.getUser().getEmail(), context.getUser().getPassword());
+        createAd();
+        adsPage.openProfile();
+        adsPage.shouldSeeAd(context.getAd().getTitle());
+    }
 
-        UserApiClient.createAd(token, "Auto ad", "desc");
+    @When("user edits ad")
+    public void editAd() {
+        String updatedTitle = context.getAd().getTitle() + " updated";
+        context.setUpdatedAdTitle(updatedTitle);
+        adsPage.openEditForm(context.getAd().getTitle());
+        adsPage.editAd(updatedTitle);
+        context.getAd().setTitle(updatedTitle);
     }
 
     @Then("changes are saved")
     public void changesAreSaved() {
-        new AdsPage().shouldSeeAd("Updated title");
+        adsPage.openProfile();
+        adsPage.shouldSeeAd(context.getUpdatedAdTitle());
+    }
+
+    @When("user deletes ad")
+    public void deleteAd() {
+        adsPage.deleteAd(context.getAd().getTitle());
     }
 
     @Then("ad disappears")
     public void adDisappears() {
-        new AdsPage().shouldNotSeeAd();
+        adsPage.openProfile();
+        adsPage.shouldNotSeeAd(context.getAd().getTitle());
     }
 }

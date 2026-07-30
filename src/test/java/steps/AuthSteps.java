@@ -3,44 +3,62 @@ package steps;
 import io.cucumber.java.en.*;
 import pages.LoginPage;
 import pages.RegisterPage;
+import utils.ScenarioContext;
+import utils.TestData;
+import utils.TestUser;
 import utils.UserApiClient;
 
 public class AuthSteps {
 
-    private String email;
-    private String password = "123456";
+    private final ScenarioContext context;
+    private final UserApiClient userApiClient;
+    private final RegisterPage registerPage;
+    private final LoginPage loginPage;
 
-    @Given("unique user is created via API")
-    public void createUser() {
-        email = UserApiClient.createUser();
+    public AuthSteps(ScenarioContext context, UserApiClient userApiClient) {
+        this.context = context;
+        this.userApiClient = userApiClient;
+        this.registerPage = new RegisterPage();
+        this.loginPage = new LoginPage();
     }
 
-    @Given("existing user")
-    public void existingUser() {
-        email = UserApiClient.createUser();
+    @Given("a visitor with unique registration data")
+    public void visitorWithUniqueRegistrationData() {
+        context.setUser(new TestUser(0, TestData.email(), TestData.password(), null));
+    }
+
+    @Given("an existing user created via API")
+    public void existingUserCreatedViaApi() {
+        context.setUser(userApiClient.createUser());
     }
 
     @When("user registers in UI")
     public void register() {
-        new RegisterPage()
-                .open()
-                .register(email, password);
+        registerPage.open().register(context.getUser().getEmail(), context.getUser().getPassword());
+    }
+
+    @When("user tries to register again")
+    public void userTriesToRegisterAgain() {
+        registerPage.open().register(context.getUser().getEmail(), context.getUser().getPassword());
     }
 
     @When("user logs in")
     public void login() {
-        new LoginPage()
-                .open()
-                .login(email, password);
+        loginPage.open().login(context.getUser().getEmail(), context.getUser().getPassword());
     }
 
     @Then("user is logged in")
     public void checkLogin() {
-        new LoginPage().checkAuthorized();
+        registerPage.shouldBeAuthorized();
     }
 
     @Then("user is authorized")
     public void checkAuth() {
-        new LoginPage().checkAuthorized();
+        loginPage.shouldBeAuthorized();
+    }
+
+    @Then("duplicate registration error is shown")
+    public void duplicateRegistrationErrorIsShown() {
+        registerPage.shouldShowError();
     }
 }
