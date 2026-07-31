@@ -40,39 +40,6 @@ public class UserApiClient {
         );
     }
 
-    public String loginAndGetToken(TestUser user) {
-        return given()
-                .contentType("application/json")
-                .body("{\"email\":\"" + user.getEmail() + "\",\"password\":\"" + user.getPassword() + "\"}")
-                .when()
-                .post("/signin")
-                .then()
-                .statusCode(201)
-                .body("token.access_token", notNullValue())
-                .extract()
-                .path("token.access_token");
-    }
-
-    public TestAd createAd(TestUser user, String title, String description, int price) {
-        Response response = given()
-                .header("Authorization", "Bearer " + user.getToken())
-                .multiPart("name", title)
-                .multiPart("category", "Авто")
-                .multiPart("condition", "Новый")
-                .multiPart("city", "Москва")
-                .multiPart("description", description)
-                .multiPart("price", String.valueOf(price))
-                .when()
-                .post("/create-listing")
-                .then()
-                .statusCode(201)
-                .body("id", notNullValue())
-                .extract()
-                .response();
-
-        return new TestAd(response.path("id"), title, description, price);
-    }
-
     public void deleteAd(TestUser user, TestAd ad) {
         if (user == null || ad == null || ad.getId() <= 0) {
             return;
